@@ -1,0 +1,46 @@
+{
+  "name": "paseo-tree",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "paseo-plugin.json",
+    "index.client.tsx",
+    "index.server.ts",
+    "client",
+    "server",
+    "shared",
+    "THIRD-PARTY-NOTICES.md",
+    "docs",
+    "CONTRIBUTING.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/model.mjs tests/unit/*.test.mjs",
+    "browser": "node --test tests/browser.cjs",
+    "test:install": "node tests/install.mjs",
+    "bundle-check": "node tests/bundle-check.mjs"
+  },
+  "devDependencies": {
+    "@getpaseo/client": "0.22.0",
+    "@getpaseo/plugin": "0.22.0",
+    "@getpaseo/protocol": "0.22.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "~19.2.0",
+    "esbuild": "^0.25.0",
+    "playwright-core": "1.66.1",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-web": "0.21.4",
+    "typescript": "^5.9.3",
+    "zod": "4.6.7"
+  },
+  "description": "Organize Paseo projects, workspaces and chats in a collapsible sidebar with custom icons and colors.",
+  "author": "SwaggyMike",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SwaggyMike/paseo-tree.git"
+  }
+}

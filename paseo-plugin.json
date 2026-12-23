@@ -1,0 +1,11 @@
+{
+  "id": "paseo-tree",
+  "name": "Workspace Tree",
+  "requirements": {
+    "paseo": ">=0.22.0"
+  },
+  "description": "Organize Paseo projects, workspaces and chats in a collapsible sidebar with custom icons and colors.",
+  "media": [
+    "docs/workspace-tree.png"
+  ]
+}
