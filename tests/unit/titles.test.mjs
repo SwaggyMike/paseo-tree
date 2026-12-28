@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { titleTargets } from "../../shared/title-targets.ts";
+import { TitleProblem } from "../../server/codex-provider.ts";
 import { createTitles } from "../../server/titles.ts";
 import {
   cleanTitle,
@@ -420,4 +421,18 @@ test("Codex 429 uses fallback only for a recognized quota error", async () => {
     await codexResponse(new Response("retry", { status: 429 }), "gpt-test"),
     undefined,
   );
+});
+
+test("a specific provider problem reaches the user without trying the fallback", async () => {
+  const { state, suggest } = setup();
+  state.choices.fallbackTitle = deepseek;
+  state.response = () => {
+    throw new TitleProblem("needs EXAMPLE_KEY.");
+  };
+  assert.equal((await suggest()).error, "Model gpt-test needs EXAMPLE_KEY.");
+  state.response = () => {
+    throw new DOMException("Timed out", "TimeoutError");
+  };
+  assert.match((await suggest()).error, /took too long/);
+  assert.equal(state.calls.length, 2);
 });

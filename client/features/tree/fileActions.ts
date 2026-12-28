@@ -28,49 +28,38 @@ export function filePaths(directory: string, value: unknown) {
 export function fileActions(
   ctx: TreeContextValue,
   source: WorkspaceRef,
-  directory: string,
+  directory: string | undefined,
   tab: PluginLayoutTab,
 ) {
-  const { path, relative } = filePaths(directory, tab.params.path);
+  const { path, relative } = directory
+    ? filePaths(directory, tab.params.path)
+    : {};
   const local = source.hostId === ctx.localHost;
-  const layout = () => ctx.client.workspaceLayout(source.id);
-  function current() {
-    const tabs = layout().get().tabs;
+  function currentLayout() {
+    const layout = ctx.client.workspaceLayout(source.id);
+    const tabs = layout.get().tabs;
     const file = tabs.find((entry) => entry.id === tab.id);
     if (file?.panelId !== "paseo/file" || file.params.path !== tab.params.path)
       throw Error("This file tab changed. Reopen its menu.");
-    return tabs;
+    return layout;
   }
   return {
     path,
     close() {
-      current();
-      layout().close(tab.id);
+      currentLayout().close(tab.id);
     },
     reveal:
       relative && local
         ? () => {
-            current();
+            const layout = currentLayout();
             ctx.navigation.openWorkspace(source);
-            layout().open(
+            layout.open(
               { panelId: "paseo/files", params: { reveal: relative } },
               { placement: { type: "explorer" } },
             );
-            layout().explorer.show();
+            layout.explorer.show();
           }
         : undefined,
-    target:
-      local && relative && path
-        ? { host: source.hostId, workspace: source.id, path }
-        : undefined,
-    check() {
-      return !current().some(
-        (entry) =>
-          entry.panelId === "paseo/file" &&
-          entry.modified &&
-          filePaths(directory, entry.params.path).path === path,
-      );
-    },
   };
 }
 

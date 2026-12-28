@@ -6,6 +6,7 @@ import {
   titleTargets,
   type TitleChoices,
 } from "../shared/title-targets.ts";
+import { TitleProblem } from "./codex-provider.ts";
 import { generateTitle, UsageLimit } from "./title-model.ts";
 
 type Edit = (
@@ -130,6 +131,12 @@ export function createTitles({
               " reached its usage limit. Choose another fallback in Workspace Tree settings or rename manually.",
           };
         }
+        if (error instanceof TitleProblem)
+          return { error: label + " " + error.message };
+        if (error instanceof Error && error.name === "TimeoutError")
+          return {
+            error: label + " took too long. Try again or rename manually.",
+          };
       }
       return {
         error:

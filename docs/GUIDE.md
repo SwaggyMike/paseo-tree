@@ -18,21 +18,19 @@ To archive a chat on a phone, swipe right from the middle of its row, tap the am
 
 ## File actions
 
-Right-click an open file, or use its three dots on a phone. **Close file** closes just the tab on this device. Paseo prompts if the editor has unsaved changes. **Copy path** copies the file path on the host. **Reveal in Explorer** opens the Files panel at that file.
+Right-click an open file in the sidebar, or tap its three dots on a phone. Choose **Close file** to close the tab on this device. The file stays on disk. Paseo prompts if the editor has unsaved changes.
 
-**Delete file** asks you to check the full path and destination before you choose **Move to Trash**. It affects the file on the host for everyone. Save edits first and check other devices for unsaved work. Workspace Tree checks this device's open tabs and rechecks the file on disk when you confirm. Only regular files in the plugin host's workspace are eligible. Symlinks, Git internals and Paseo state are excluded.
-
-On Linux with GIO, restore from the host user's Trash. On hosts without that integration, look in `$PASEO_HOME/plugin-data/paseo-tree/trash` (normally under `~/.paseo`). Each recovery folder contains `original-path.txt` and a `contents` folder. Move the file back after checking the original path is free. This fallback requires the same filesystem. There is no permanent delete fallback or automatic cleanup.
+**Copy path** copies the file path on the host. **Reveal in Explorer** opens the Files panel at that file.
 
 ## Appearance and read state
 
 The gear and **Settings > Plugins > Workspace Tree** open the same settings. Changes save immediately on this device. Paseo's interface font and size apply.
 
-**Show files and terminals in sidebar** starts off. Turn it on to see terminals and other open tabs. A **Files** row below the chats shows how many files are open in that workspace. Expand it to select or reorder them. It starts collapsed, remembers your choice per workspace on this device and disappears when the last file closes. Use Explorer to browse the full directory or review changes.
+**Show files and terminals in sidebar** starts off. Turn it on to see terminals and other open tabs. Repos and Repo diff stay in their own panels, outside the chat list. A **Files** row below the chats shows how many files are open in that workspace. Expand it to select or reorder them. It starts collapsed, remembers your choice per workspace on this device and disappears when the last file closes. Use Explorer to browse the full directory or review changes.
 
 Under **Icons and colors**, choose a provider used by a visible chat. In a row menu choose **Icon and color** for an individual override. Choose a symbol, color or both. Project colors accent the existing project icon. On web and desktop, **Upload image** accepts PNG, JPEG, WebP and SVG up to 5 MB. Only a 48 px PNG is saved locally. **Use default** clears a customization.
 
-The spinning ring means running and the dashed ring means background work. Dots indicate permission needed, an error or an unread reply. When a row is folded it shows the most urgent hidden alert. Expand a parent to see child chats. They stay with their parent. **Mark as read** clears sidebar attention for a reply or error. It cannot dismiss a permission request.
+The spinning ring means running and the dashed ring means background work. Dots indicate permission needed, an error or an unread reply. When a row is folded it shows the most urgent hidden alert. Expand a parent to see child chats. Workspace Tree checks for provider subagents on its host when the sidebar connects, when you select a chat, every five seconds during active turns and again five seconds after a turn ends. Select a child to open its tab. Closing the tab leaves the child in the tree. Right-click a finished subagent and choose Archive to archive only that child across devices. Running subagents stay visible. They stay with their parent. **Mark as read** clears sidebar attention for a reply or error. It cannot dismiss a permission request.
 
 **Rename** changes workspace names and this host's chat names across devices. Clear a workspace name to use Paseo's automatic name. Projects, other tabs and chats on secondary hosts use device labels. **Restore original name** clears an old device label. The dialog explains which name it changes.
 
@@ -54,7 +52,9 @@ Each request uses the host’s existing provider access and can count against it
 
 Manual failures leave the original name in place and offer **Rename manually**. If an automatic model request fails, the host can send an AI naming notification, limited to one every five minutes. Unsupported chats without a configured destination are skipped quietly.
 
-- Codex support is experimental. For supported GPT models the plugin reads the host's ChatGPT sign-in from `$CODEX_HOME/auth.json` (normally `~/.codex/auth.json`) and sends a text-only request directly to the ChatGPT Codex backend. This backend can change independently of Paseo. API-key-only setups are unsupported. The plugin reads the session without refreshing or storing credentials. Custom Codex endpoints are unsupported.
+- Codex support is experimental. For supported GPT models the plugin reads the host's ChatGPT sign-in from `$CODEX_HOME/auth.json` (normally `~/.codex/auth.json`) and sends a text-only request directly to the ChatGPT Codex backend. This backend can change independently of Paseo. API-key-only setups are unsupported. The plugin reads the session without refreshing or storing credentials.
+- If `model_provider` in the host's Codex `config.toml` selects a custom provider, title requests go to that provider's `base_url` using its Responses API. The plugin asks the installed `codex` command for the resolved settings and uses `env_key`, `experimental_bearer_token`, the `auth` command, `query_params`, `http_headers` and `env_http_headers`. Keys can come from the Paseo host's environment or `$CODEX_HOME/.env`. Environment variables set only for Codex inside Paseo's provider settings are not visible to the plugin. The ChatGPT sign-in is never sent to a custom provider.
+- Gateway OAuth, AWS, providers that reuse the OpenAI sign-in, and `openai_base_url` or `chatgpt_base_url` overrides are unsupported. The error says which setting, variable or HTTP status stopped the request.
 - Claude Code and Pi need their respective signed-in command-line tools on the daemon host. Title requests use a limited environment. Custom key, proxy and configuration variables may be unavailable. Windows hosts are unverified. Title requests disable tools, project context and session saving.
 - For Antigravity and other unsupported providers, choose a supported primary or fallback above, or use **Rename**. Secondary hosts keep device labels.
 

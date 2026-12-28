@@ -3,6 +3,7 @@ import type {
   PluginLayoutTab,
   PluginWorkspaceLayoutState,
 } from "@getpaseo/plugin/client";
+import type { Child } from "../../shared/children.ts";
 import { CHAT_PANEL, agentRowId, tabKey } from "./keys.ts";
 
 export type TabAlias = { tab: string; key: string; row: string };
@@ -10,6 +11,8 @@ export type TabAlias = { tab: string; key: string; row: string };
 export function indexTabs(
   layouts: ReadonlyMap<string, PluginWorkspaceLayoutState>,
   agents: ReadonlyMap<string, readonly AgentRef[]>,
+  host?: string,
+  children?: ReadonlyMap<string, Child[]>,
 ) {
   let legacyPanel = false;
   const native = new Map<string, PluginLayoutTab>();
@@ -37,6 +40,30 @@ export function indexTabs(
       if (!native.has(key) || tab.id === state.focusedTabId) {
         native.set(key, tab);
         entries.set(id, tab);
+      }
+    }
+  }
+  // Native panels take precedence. Rows discovered without a tab never
+  // touch the device layout until the user clicks one.
+  if (host && children) for (const [source, refs] of agents) {
+    const entries = rows.get(source) ?? new Map<string, PluginLayoutTab>();
+    const open = new Set([...entries.values()]
+      .filter((tab) => tab.panelId === "paseo/subagent")
+      .map(({ params }) => JSON.stringify([params.parentAgentId, params.subagentId])));
+    for (const ref of refs) {
+      if (ref.hostId !== host) continue;
+      for (const child of children.get(ref.id) ?? []) {
+        const identity = JSON.stringify([ref.id, child.id]);
+        if (open.has(identity)) continue;
+        const id = "provider-child:" + identity;
+        const tab: PluginLayoutTab = {
+          id, panelId: "paseo/subagent", paneId: null,
+          params: { parentAgentId: ref.id, subagentId: child.id },
+          title: child.title, modified: false, locations: ["workspace"],
+        };
+        entries.set(id, tab);
+        native.set(tabKey(source, id), tab);
+        rows.set(source, entries);
       }
     }
   }

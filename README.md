@@ -11,7 +11,7 @@ Tested with Paseo 0.22.0 on a Linux daemon. Cross-workspace moves require that e
 > [!WARNING]
 > Moving a chat archives and reimports its session. Wait for the move or Undo to finish before sending messages from any device. Paseo can silently lose a queued message during this interval. [Read the move limits](docs/GUIDE.md#move-a-chat).
 
-AI naming is optional. Codex, Claude Code and Pi use the host's existing account. Codex support is experimental. For Antigravity chats, choose a supported title model or rename manually. [How chat excerpts are used](docs/GUIDE.md#chat-titles).
+AI naming is optional. Codex, Claude Code and Pi use the host's existing account. Codex support is experimental and includes custom Responses providers. For Antigravity chats, choose a supported title model or rename manually. [How chat excerpts are used](docs/GUIDE.md#chat-titles).
 
 ## Install
 
@@ -34,7 +34,8 @@ If the plugin is already configured, check the plugin switch and the listed sour
 - Select a project or workspace to expand it. Use the folder with a plus beside a project to create a workspace. Use the speech bubble with a plus beside a workspace to start a chat there.
 - Right-click a row or open its three-dot menu. On a phone, tap the dots or long-press. You can also swipe right on a chat, tap the archive icon and confirm. Swipe left on that row to dismiss the icon. Choose **Icon and color** to customize a row. The gear opens device settings and provider defaults.
 - Use **Move to workspace…** or drag a chat to another workspace in the same directory. The first move on each device asks for permission. A move changes where the chat lives across devices.
-- Turn on **Show files and terminals in sidebar** to group open files below the chats. **Close file** closes a tab on this device. **Delete file** asks for confirmation before moving the file on the host to Trash or a recovery folder. [File actions and recovery](docs/GUIDE.md#file-actions).
+- Turn on **Show files and terminals in sidebar** to group open files below the chats. **Close file** closes a tab on this device. Repos panels stay outside the chat list. [File actions](docs/GUIDE.md#file-actions).
+- Expand a chat to see its subagents. Select one to open its panel or use its menu to archive a finished subagent.
 - **Name new chats with AI** uses the first message. Keep the chat’s model or choose a primary title model. An optional fallback can receive the same excerpts for unsupported chats or recognized usage limits. **Rename with AI** lets you review a suggestion before saving. [Supported models, costs and privacy](docs/GUIDE.md#chat-titles).
 - Use the gear and choose **Use default sidebar** to switch back.
 

@@ -41,6 +41,11 @@ export function titleCatalog({
 export type Daemon = {
   host: string;
   version?: string | null;
+  archiveChild: (
+    parent: string,
+    child: string,
+  ) => Promise<"archived" | "running" | "unconfirmed">;
+  children: (parent: string) => Promise<import("../shared/children.ts").Child[]>;
   titleModels: () => Promise<ReturnType<typeof titleCatalog>>;
   chat: (id: string) => Promise<Chat | null>;
   rename: (id: string, name: string) => Promise<void>;
@@ -128,6 +133,32 @@ function wrap(
   return {
     host,
     version,
+    archiveChild: async (parent, child) => {
+      // Omitting subagentIds would archive every finished child.
+      const result = await client.archiveProviderSubagents(parent, {
+        subagentIds: [child],
+        timeout: 5000,
+      });
+      if (result.error || result.parentAgentId !== parent) return "unconfirmed";
+      if (result.skippedIds.includes(child)) return "running";
+      return result.archived.some((row) => row.subagentId === child)
+        ? "archived"
+        : "unconfirmed";
+    },
+    children: async (parent) => {
+      const result = await client.listProviderSubagents(parent, {
+        includeArchived: false,
+        timeout: 4000,
+      });
+      if (result.error) throw Error(result.error);
+      return result.subagents
+        .filter((child) => !child.archivedAt && child.parentAgentId === parent)
+        .map(({ id, title, status }) => ({
+          id,
+          title: title?.trim() || "Subagent",
+          status,
+        }));
+    },
     titleModels: async () => titleCatalog(await client.getProvidersSnapshot()),
     chat: async (id) => (await client.fetchAgent(id))?.agent ?? null,
     rename: (id, name) => client.updateAgent(id, { name }),

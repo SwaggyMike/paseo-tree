@@ -134,14 +134,21 @@ export function useRpc(contract) {
           { value: "codex/gpt-test", label: "Codex · Test" },
           { value: "pi/deepseek/deepseek-flash", label: "Pi · DeepSeek Flash" },
         ];
-      if (contract.name === "file.trash") {
-        const request = contract.input.parse(input);
-        (window.fileRequests ??= []).push(request);
-        return contract.output.parse(
-          request.expected
-            ? (window.trashReply ?? { removed: true })
-            : { version: "version-1", destination: "Trash on the host" },
-        );
+      if (contract.name === "chat.archive-child") {
+        const { parent, child } = contract.input.parse(input);
+        window.childArchive = input;
+        const rows = window.spawned[parent];
+        if (rows.find((row) => row.id === child)?.status === "running")
+          return "running";
+        window.spawned[parent] = rows.filter((row) => row.id !== child);
+        return "archived";
+      }
+      if (contract.name === "chat.children") {
+        if (window.testingRunning && input.parents.includes("0"))
+          window.checkedRunning = true;
+        return input.parents.map((parent) => ({
+          parent, children: window.spawned?.[parent] ?? [],
+        }));
       }
       if (contract.name === "chat.move-support") return !window.unsupportedHost;
       if (contract.name === "workspace.check")

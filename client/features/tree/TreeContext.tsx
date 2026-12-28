@@ -62,6 +62,7 @@ export type TreeContextValue = PluginSidebarViewProps & {
   native: ReturnType<typeof indexTabs>["native"];
   rows: ReturnType<typeof indexTabs>["rows"];
   placements: Placement[];
+  archiveChild: (parent: string, child: string) => Promise<void>;
   localHost?: string;
   canMove: boolean;
   confirmMove: (move: PendingMove) => void;

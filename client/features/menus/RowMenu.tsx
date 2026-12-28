@@ -12,7 +12,6 @@ import type { TreeContextValue } from "../tree/TreeContext";
 import { DesktopPopover, type PopoverAnchor } from "./DesktopPopover";
 
 import { RenameForm } from "./RenameForm";
-import { DeleteFile } from "./DeleteFile";
 import type { FileActions } from "../tree/fileActions";
 
 function destination(id: string) {
@@ -20,7 +19,7 @@ function destination(id: string) {
   if (!target) return "";
   const account =
     target.provider === "codex"
-      ? "ChatGPT (Codex)"
+      ? "Codex"
       : target.provider === "claude"
         ? "Claude Code"
         : "Pi";
@@ -54,14 +53,7 @@ export type MenuSpec = {
 };
 
 export type MenuMode =
-  | "menu"
-  | "rename"
-  | "review"
-  | "suggest"
-  | "icon"
-  | "move"
-  | "archive"
-  | "delete";
+  "menu" | "rename" | "review" | "suggest" | "icon" | "move" | "archive";
 
 type Entry = {
   label: string;
@@ -254,21 +246,16 @@ export function RowMenu({
   ].filter((item): item is Entry => Boolean(item));
 
   // Touch always asks. Desktop checks the chat before deciding.
-  const destructive: Entry | undefined = file?.target
-    ? {
-        ...step("Delete file", "Trash2", "delete"),
-        danger: true,
-      }
-    : spec.archive && {
-        label: "Archive",
-        icon: "Archive",
-        // Paseo keeps this plain in its own menu; red marks it on the phone sheet.
-        danger: touch,
-        run:
-          spec.archive.kind === "chat" && !touch
-            ? requestArchive
-            : () => setMode("archive"),
-      };
+  const archiveEntry: Entry | undefined = spec.archive && {
+    label: "Archive",
+    icon: "Archive",
+    // Paseo keeps this plain in its own menu; red marks it on the phone sheet.
+    danger: touch,
+    run:
+      spec.archive.kind === "chat" && !touch
+        ? requestArchive
+        : () => setMode("archive"),
+  };
 
   const item = (
     { label, icon, run, danger }: Entry,
@@ -311,9 +298,9 @@ export function RowMenu({
   const menu = (select: (run: () => void) => void) => (
     <>
       {entries.map((entry) => item(entry, select))}
-      {destructive && (
+      {archiveEntry && (
         <View style={[styles.separated, { borderTopColor: colors.border }]}>
-          {item(destructive, select)}
+          {item(archiveEntry, select)}
         </View>
       )}
     </>
@@ -344,9 +331,6 @@ export function RowMenu({
   const content = {
     menu: menu((run) => run()),
     move: spec.move,
-    delete: file && (
-      <DeleteFile file={file} ctx={ctx} close={close} setSaving={setSaving} />
-    ),
     icon: (
       <IconPicker
         touch={touch}
@@ -362,7 +346,8 @@ export function RowMenu({
       <>
         <Text style={{ color: colors.foreground }}>
           Send the current title and excerpts from your messages and recent
-          replies to {destination(reviewed[0] ?? "")} using this host’s sign-in?{" "}
+          replies to {destination(reviewed[0] ?? "")} using the
+          service and account set up on this host?{" "}
           {reviewed[1]
             ? "If it reaches its usage limit, the same text goes to " +
               destination(reviewed[1]) +
@@ -472,7 +457,6 @@ export function RowMenu({
     suggest: "Rename with AI",
 
     archive: title,
-    delete: "Delete file?",
   }[mode];
 
   return (

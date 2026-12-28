@@ -3,6 +3,7 @@ import {
   useAgents,
   useProjects,
   useWorkspaces,
+  type AgentRef,
   type PluginClientContext,
   type WorkspaceRef,
 } from "@getpaseo/plugin/client";
@@ -10,9 +11,18 @@ import {
 import { agentRowId, tabKey } from "../../core/keys";
 import { indexTabs } from "../../core/layout-model";
 import { indexFamilies } from "../../core/rows";
+import { useChildren } from "./useChildren";
 import { useLayouts } from "../../host/layouts";
 // Keep host subscriptions and indexes independent of menu and drag state.
-export function useTreeData(client: PluginClientContext) {
+export function useTreeData(
+  client: PluginClientContext,
+  host?: string,
+  selected?: AgentRef | null,
+) {
+  const { children, archiveChild } = useChildren(
+    host,
+    selected && selected.hostId === host ? selected.id : undefined,
+  );
   const agents = useAgents({
     where: (agent) => !agent.background,
     groupBy: (agent) => agent.workspace.key,
@@ -89,8 +99,8 @@ export function useTreeData(client: PluginClientContext) {
     [agents],
   );
   const { native, aliases, rows, legacyPanel } = useMemo(
-    () => indexTabs(layouts, byWorkspace),
-    [layouts, byWorkspace],
+    () => indexTabs(layouts, byWorkspace, host, children),
+    [layouts, byWorkspace, host, children],
   );
 
   const families = useMemo(() => {
@@ -102,6 +112,7 @@ export function useTreeData(client: PluginClientContext) {
   }, [byWorkspace, rows, details]);
 
   return {
+    archiveChild,
     groups,
     pinned,
     projectRefs,

@@ -10,12 +10,11 @@ import { join } from "node:path";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { connect, paseoHome, titleCatalog } from "./server/daemon";
 import { createJournal } from "./server/journal";
-import { trashFile } from "./shared/files";
-import { handleFileTrash } from "./server/files";
 import { createTitles } from "./server/titles";
 import { createMover } from "./server/mover";
 import { MOVE_VERSION, STOPPED } from "./server/transfer";
 import { moveChat, checkWorkspace, moveSupport } from "./shared/move";
+import { archiveChild, listChildren } from "./shared/children";
 import { NOTE } from "./shared/note";
 
 export default function contribute(server: PluginServerContext) {
@@ -45,6 +44,30 @@ export default function contribute(server: PluginServerContext) {
   // The host version is fixed for the lifetime of this plugin process.
   // The mover still checks the actual connection on every transfer.
   let supported: boolean | undefined;
+  server.handle(archiveChild, async ({ host, parent, child }) => {
+    const daemon = await connect();
+    try {
+      if (daemon.host !== host) throw Error("Wrong Paseo host.");
+      return await daemon.archiveChild(parent, child);
+    } finally {
+      await daemon.close();
+    }
+  });
+  server.handle(listChildren, async ({ host, parents }) => {
+    const daemon = await connect();
+    try {
+      if (host !== daemon.host) throw Error("Wrong Paseo host.");
+      const results = await Promise.allSettled(
+        parents.map(async (parent) => ({
+          parent,
+          children: await daemon.children(parent),
+        })),
+      );
+      return results.flatMap((r) => r.status === "fulfilled" ? [r.value] : []);
+    } finally {
+      await daemon.close();
+    }
+  });
   server.handle(moveSupport, async () => {
     if (supported !== undefined) return supported;
     const daemon = await connect();
@@ -64,9 +87,6 @@ export default function contribute(server: PluginServerContext) {
         data: { text: STOPPED },
       });
     }),
-  );
-  server.handle(trashFile, (request, context) =>
-    handleFileTrash(request, context, paseoHome()),
   );
   server.registerSettings(organization);
   server.handle(checkWorkspace, async ({ workspace }) => ({

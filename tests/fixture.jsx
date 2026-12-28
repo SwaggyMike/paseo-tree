@@ -58,6 +58,10 @@ const layouts = Object.fromEntries(
         },
         close: (tab) => {
           const target = state.tabs.find((entry) => entry.id === tab);
+          if (target?.panelId === "paseo/subagent") {
+            publish({ tabs: state.tabs.filter((entry) => entry !== target) });
+            return;
+          }
           if (target?.panelId !== "paseo/file")
             throw Error("Unexpected tab close");
           window.closedFile = [id, tab];
@@ -65,6 +69,11 @@ const layouts = Object.fromEntries(
             publish({ tabs: state.tabs.filter((entry) => entry !== target) });
         },
         open: (target, options) => {
+          if (target.panelId === "paseo/subagent") {
+            window.openedChild = target;
+            publish({ tabs: [...state.tabs, { ...target, id: "real-child", title: "Spawned" }] });
+            return;
+          }
           if (target.panelId !== "paseo/files")
             throw Error("Unexpected tab copy");
           window.revealedFile = [id, target, options];

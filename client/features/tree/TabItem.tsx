@@ -60,6 +60,7 @@ export function TabItem({
       : tab.panelId === "paseo/subagent"
         ? tab.params.parentAgentId
         : null;
+  const childId = tab.panelId === "paseo/subagent" ? tab.params.subagentId : null;
   const ref = ctx.agentRefs.get(id);
   const locked = ctx.families.has(id) || tab.panelId === "paseo/subagent";
   const chat = useAgent(ref ?? "", (entry) => ({
@@ -159,10 +160,9 @@ export function TabItem({
         spec={{
           id: rowId,
           path: chat?.cwd,
-          file:
-            item.file && directory
-              ? fileActions(ctx, source, directory, tab)
-              : undefined,
+          file: item.file
+            ? fileActions(ctx, source, directory, tab)
+            : undefined,
           agent: chat?.ref,
           model: chat?.model,
           provider,
@@ -206,7 +206,30 @@ export function TabItem({
               moveHere(ctx, item, dest, keys, to, after),
             )),
           archive:
-            chat && !archiving && !transfer
+            typeof childId === "string" && childId &&
+            typeof agent === "string" && agent &&
+            source.hostId === ctx.localHost && !busy
+              ? {
+                  kind: "chat",
+                  detail: "This archives only this finished subagent on all devices.",
+                  run: async () => {
+                    setArchiving(true);
+                    try {
+                      await ctx.archiveChild(agent, childId);
+                      const layout = ctx.client.workspaceLayout(source.id);
+                      for (const open of layout.get().tabs) {
+                        if (
+                          open.panelId === "paseo/subagent" &&
+                          open.params.parentAgentId === agent &&
+                          open.params.subagentId === childId
+                        ) layout.close(open.id);
+                      }
+                    } finally {
+                      setArchiving(false);
+                    }
+                  },
+                }
+              : chat && !archiving && !transfer
               ? {
                   kind: "chat",
                   detail:
@@ -318,7 +341,10 @@ export function TabItem({
             if (ref) {
               ctx.navigation.openAgent(ref);
             } else {
-              ctx.client.workspaceLayout(source.id).focus(tab.id);
+              const layout = ctx.client.workspaceLayout(source.id);
+              if (tab.panelId === "paseo/subagent" && tab.id.startsWith("provider-child:"))
+                layout.open({ panelId: tab.panelId, params: tab.params });
+              else layout.focus(tab.id);
               ctx.navigation.openWorkspace(source);
             }
             if (chat) ctx.markViewed(chat);

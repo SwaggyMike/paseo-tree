@@ -138,6 +138,127 @@ describe("Workspace Tree browser suite", { concurrency: 2 }, () => {
     }
   });
 
+  test("a provider child appears before opening and reuses its native tab", async () => {
+    const { page, errors } = await openFixture({
+      setup: (page) => page.evaluate(() => {
+        window.spawned = { 0: [{ id: "child", title: "Spawned", status: "completed" }] };
+      }),
+    });
+    const get = (name) => page.getByLabel(name, { exact: true });
+    try {
+      await get("Expand First").click();
+      assert.equal(await rowOf(page, "Spawned").getAttribute("aria-level"), "4");
+      await get("Spawned").click();
+      assert.deepEqual(await page.evaluate(() => window.openedChild), {
+        panelId: "paseo/subagent",
+        params: { parentAgentId: "0", subagentId: "child" },
+      });
+      await get("Spawned").click();
+      assert.equal(await get("Spawned").count(), 1);
+      assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  });
+
+  test("late subagents appear after the parent settles without opening a tab", async () => {
+    const { page, errors } = await openFixture();
+    const get = (name) => page.getByLabel(name, { exact: true });
+    try {
+      await get("First").click();
+      await page.evaluate(() => {
+        window.testingRunning = true;
+        window.work(0, "running");
+      });
+      await page.waitForFunction(() => window.checkedRunning);
+      await page.evaluate(() => {
+        window.checkedRunning = false;
+        window.work(0, "idle");
+      });
+      await page.waitForFunction(() => window.checkedRunning);
+      await page.evaluate(() => {
+        window.spawned = { 0: [{ id: "late", title: "Late review", status: "completed" }] };
+      });
+      await get("Expand First").click({ timeout: 6500 });
+      assert.equal(await rowOf(page, "Late review").getAttribute("aria-level"), "4");
+      assert.equal(await page.evaluate(() => window.openedChild), undefined);
+      assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  });
+
+  test("selecting an idle chat refreshes its provider children", async () => {
+    const { page, errors } = await openFixture();
+    const get = (name) => page.getByLabel(name, { exact: true });
+    try {
+      await get("Second").click();
+      await page.evaluate(() => {
+        window.spawned = { 0: [{ id: "review", title: "Review", status: "completed" }] };
+      });
+      await get("First").click();
+      await get("Expand First").click();
+      await get("Review").waitFor();
+      assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  });
+
+  test("Repos panels stay out of chat rows with files and terminals enabled", async () => {
+    const { page, errors } = await openFixture({
+      setup: (p) => p.evaluate(() => {
+        window.saved = { showOtherTabs: true, expandedFiles: ["w0"] };
+      }),
+    });
+    const get = (name) => page.getByLabel(name, { exact: true });
+    try {
+      await get("First").waitFor();
+      await page.evaluate(() => {
+        for (const [panelId, title] of [
+          ["paseo-repos/repos", "Repos"],
+          ["paseo-repos/review", "Repo diff"],
+          ["paseo/terminal", "Shell"],
+        ]) window.layouts.Alpha.publish({ id: panelId, panelId, title, params: {} });
+      });
+      await get("Shell").waitFor();
+      await get("README.md").waitFor();
+      assert.equal(await get("Repos").count(), 0);
+      assert.equal(await get("Repo diff").count(), 0);
+      assert.equal(await page.evaluate(() => window.layouts.Alpha.get().tabs.length), 5);
+      assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  });
+
+  test("a child spawned during a running turn appears without a tab", async () => {
+    const { page, errors } = await openFixture();
+    const get = (name) => page.getByLabel(name, { exact: true });
+    try {
+      await get("First").waitFor();
+      await page.evaluate(() => {
+        window.testingRunning = true;
+        window.work(0, "running");
+      });
+      await page.waitForFunction(() => window.checkedRunning);
+      await page.evaluate(() => {
+        window.spawned = { 0: [{ id: "late", title: "Late child", status: "running" }] };
+      });
+      await get("Expand First").click();
+      await get("Late child").waitFor();
+      assert.equal(await page.evaluate(() => window.openedChild), undefined);
+      await page.evaluate(() => {
+        window.spawned = {};
+        window.work(0, "idle");
+      });
+      await get("Late child").waitFor({ state: "detached" });
+      assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  });
+
   test("workspaces toggle, drags keep positions and folded children expose prompts", async () => {
     const { page, errors } = await openFixture();
     const get = (name) => page.getByLabel(name, { exact: true });
@@ -589,7 +710,7 @@ describe("Workspace Tree browser suite", { concurrency: 2 }, () => {
   );
 
   scenario(
-    "file actions copy the full path, reveal the exact tab and close without deleting",
+    "file actions copy the full path and reveal the exact tab",
     { saved: { showOtherTabs: true, expandedFiles: ["w0"] } },
     async (page, get, menu) => {
       await menu("README.md");
@@ -616,83 +737,46 @@ describe("Workspace Tree browser suite", { concurrency: 2 }, () => {
           ],
         ],
       );
-      await menu("README.md");
-      await get("Close file").click();
-      await get("Files").waitFor({ state: "detached" });
-      assert.deepEqual(await page.evaluate(() => window.closedFile), [
-        "Alpha",
-        "read",
-      ]);
-      assert.equal(await page.evaluate(() => window.fileRequests), undefined);
       await menu("First");
-      assert.equal(await get("Delete file").count(), 0);
+      assert.equal(await get("Close file").count(), 0);
     },
   );
 
   for (const phone of [false, true]) {
     scenario(
       (phone ? "touch" : "desktop") +
-        " only trashes the reviewed file after confirmation",
+        " file menu offers close without delete or trash",
       { phone, saved: { showOtherTabs: true, expandedFiles: ["w0"] } },
       async (page, get, menu) => {
-        async function ask() {
-          if (phone) await get("Open menu for README.md").click();
-          else await menu("README.md");
-          await get("Delete file").click();
-          await page
-            .getByText("/home/Alpha/README.md", { exact: true })
-            .waitFor();
-          await page.getByText(/Move this file to Trash/).waitFor();
-        }
-        await ask();
-        await get("Cancel").click();
-        const target = {
-          host: "host",
-          workspace: "Alpha",
-          path: "/home/Alpha/README.md",
-        };
-        assert.deepEqual(await page.evaluate(() => window.fileRequests), [
-          target,
-        ]);
-        await ask();
-        await get("Move to Trash").click();
+        if (phone) await get("Open menu for README.md").click();
+        else await menu("README.md");
+        await get("Close file").waitFor();
+        assert.equal(await page.getByText(/delete|trash/i).count(), 0);
+        await get("Close file").click();
         await get("Files").waitFor({ state: "detached" });
-        assert.deepEqual(await page.evaluate(() => window.fileRequests), [
-          target,
-          target,
-          { ...target, expected: "version-1" },
-        ]);
         assert.deepEqual(await page.evaluate(() => window.closedFile), [
           "Alpha",
           "read",
         ]);
+        await get("First").waitFor();
       },
     );
   }
 
   scenario(
-    "changed files and unsaved edits keep the tab open",
-    {
-      saved: { showOtherTabs: true, expandedFiles: ["w0"] },
-      trashReply: { error: "File changed." },
-    },
+    "closing a modified file respects Paseo keeping the tab open",
+    { saved: { showOtherTabs: true, expandedFiles: ["w0"] } },
     async (page, get, menu) => {
-      await menu("README.md");
-      await get("Delete file").click();
-      await get("Move to Trash").click();
-      await page.getByText("File changed.").waitFor();
-      await get("Cancel").click();
-      await menu("README.md");
-      await get("Delete file").click();
-      await page.getByText(/Move this file to Trash/).waitFor();
       await page.evaluate(() => {
         window.layouts.Alpha.get().tabs.find((t) => t.id === "read").modified =
           true;
       });
-      await get("Move to Trash").click();
-      await page.getByText(/Save or discard/).waitFor();
-      assert.equal(await page.evaluate(() => window.fileRequests.length), 3);
-      assert.equal(await page.evaluate(() => window.closedFile), undefined);
+      await menu("README.md");
+      await get("Close file").click();
+      assert.deepEqual(await page.evaluate(() => window.closedFile), [
+        "Alpha",
+        "read",
+      ]);
       await get("README.md").waitFor();
     },
   );
@@ -713,6 +797,31 @@ describe("Workspace Tree browser suite", { concurrency: 2 }, () => {
       await page.waitForFunction(() => window.archived.length === 1);
     },
   );
+  for (const opened of [false, true]) {
+    scenario(
+      "right-click archive targets only a finished " + (opened ? "open" : "unopened") + " subagent",
+      { spawned: { 0: [
+        { id: "done", title: "Spawned", status: "completed" },
+        { id: "busy", title: "Sibling", status: "running" },
+      ] } },
+      async (page, get, menu) => {
+        await get("Expand First").click();
+        if (opened) await get("Spawned").click();
+        await menu("Spawned");
+        await get("Archive").click();
+        await get("Spawned").waitFor({ state: "detached" });
+        assert.deepEqual(await page.evaluate(() => window.childArchive), {
+          host: "host", parent: "0", child: "done",
+        });
+        await menu("Sibling");
+        await get("Archive").click();
+        await page.getByText(/Wait for this subagent/).waitFor();
+        await get("Sibling").waitFor();
+        await get("First").waitFor();
+        assert.deepEqual(await page.evaluate(() => window.archived), []);
+      },
+    );
+  }
   scenario(
     "desktop confirms active chats and archives idle chats directly",
     {},
@@ -830,7 +939,7 @@ describe("Workspace Tree browser suite", { concurrency: 2 }, () => {
       await menu("First");
       await get("Rename with AI").click();
       await page
-        .getByText(/ChatGPT .*gpt-test.*usage limit.*deepseek-flash/)
+        .getByText(/Codex .*gpt-test.*usage limit.*deepseek-flash/)
         .waitFor();
       await get("Cancel").click();
       assert.equal(await page.evaluate(() => window.suggestions || 0), 0);
@@ -842,7 +951,7 @@ describe("Workspace Tree browser suite", { concurrency: 2 }, () => {
     async (page, get, menu) => {
       await menu("Second");
       await get("Rename with AI").click();
-      await page.getByText(/ChatGPT .*sign-in/).waitFor();
+      await page.getByText(/Codex .*set up on this host/).waitFor();
       await get("Cancel").click();
       assert.equal(await page.evaluate(() => window.suggestions || 0), 0);
     },

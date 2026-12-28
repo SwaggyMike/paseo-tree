@@ -140,6 +140,7 @@ export function TreeView(
   }
 
   const {
+    archiveChild,
     groups,
     pinned,
     projectRefs,
@@ -153,7 +154,7 @@ export function TreeView(
     aliases,
     rows,
     families,
-  } = useTreeData(props.client);
+  } = useTreeData(props.client, online ? localHost : undefined, props.active.agent);
   useEffect(() => {
     const item = drag.current;
     if (!frozen || !item) return;
@@ -378,6 +379,7 @@ export function TreeView(
 
   const ctx: TreeContextValue = {
     ...props,
+    archiveChild,
     rename,
     organize,
     families,

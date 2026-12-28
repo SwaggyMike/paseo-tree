@@ -106,7 +106,13 @@ export function resolveWorkspaceRows(input: WorkspaceRowsInput): {
 
   // Default to chats and subagents; other workspace tabs opt in via showOtherTabs.
   const visible = items.filter(({ key: id, tab }) => {
-    if (tab.panelId === "paseo/files" || tab.panelId === "paseo/changes") {
+    // Repos owns its Explorer panel and diff tab. Leave both in the layout.
+    if (
+      tab.panelId === "paseo/files" ||
+      tab.panelId === "paseo/changes" ||
+      tab.panelId === "paseo-repos/repos" ||
+      tab.panelId === "paseo-repos/review"
+    ) {
       return false;
     }
     if (tab.panelId === "paseo/new_tab") {
