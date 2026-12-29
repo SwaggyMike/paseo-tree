@@ -619,6 +619,33 @@ describe("Workspace Tree browser suite", { concurrency: 2 }, () => {
   }
 
   scenario(
+    "closing Explorer removes its retained New tab from the tree and count",
+    { saved: { showOtherTabs: true } },
+    async (page, get) => {
+      await get("First").waitFor();
+      const workspace = rowOf(page, "Alpha").first();
+      const before = await workspace.innerText();
+      const showExplorer = (open) => page.evaluate((visible) => {
+        const panes = [{ id: "main", kind: "main" }];
+        if (visible) panes.push({ id: "side", kind: "explorer" });
+        window.layouts.Alpha.setPanes(panes);
+      }, open);
+      await showExplorer(true);
+      await page.evaluate(() => window.layouts.Alpha.publish({
+        id: "empty", panelId: "paseo/new_tab", title: "New tab",
+        paneId: "side", params: {},
+      }));
+      await get("New tab").waitFor();
+      assert.notEqual(await workspace.innerText(), before);
+      await showExplorer(false);
+      await get("New tab").waitFor({ state: "detached" });
+      assert.equal(await workspace.innerText(), before);
+      await showExplorer(true);
+      await get("New tab").waitFor();
+    },
+  );
+
+  scenario(
     "Files follows chats, persists by workspace and only reorders file tabs",
     { saved: { showOtherTabs: true } },
     async (page, get, menu) => {

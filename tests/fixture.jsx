@@ -81,6 +81,7 @@ const layouts = Object.fromEntries(
         explorer: { show: () => (window.explorer = id) },
         available: (online) =>
           publish({ panes: online ? [{ id: "main", kind: "main" }] : [] }),
+        setPanes: (panes) => publish({ panes }),
         removeTab: (id) => {
           publish({ tabs: state.tabs.filter((tab) => tab.id !== id) });
         },

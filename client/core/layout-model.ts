@@ -24,6 +24,15 @@ export function indexTabs(
     rows.set(source, entries);
     const byId = new Map(agents.get(source)?.map((agent) => [agent.id, agent]));
     for (const tab of state.tabs) {
+      // Paseo retains the last New tab when it closes Explorer. The tab
+      // stays in tabs, but its pane leaves panes until Explorer reopens.
+      if (
+        tab.panelId === "paseo/new_tab" &&
+        tab.paneId !== null &&
+        !state.panes.some((pane) => pane.id === tab.paneId)
+      ) {
+        continue;
+      }
       if (tab.panelId === CHAT_PANEL) {
         legacyPanel = true;
         continue;

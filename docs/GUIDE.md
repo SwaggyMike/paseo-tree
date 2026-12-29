@@ -26,7 +26,7 @@ Right-click an open file in the sidebar, or tap its three dots on a phone. Choos
 
 The gear and **Settings > Plugins > Workspace Tree** open the same settings. Changes save immediately on this device. Paseo's interface font and size apply.
 
-**Show files and terminals in sidebar** starts off. Turn it on to see terminals and other open tabs. Repos and Repo diff stay in their own panels, outside the chat list. A **Files** row below the chats shows how many files are open in that workspace. Expand it to select or reorder them. It starts collapsed, remembers your choice per workspace on this device and disappears when the last file closes. Use Explorer to browse the full directory or review changes.
+**Show files and terminals in sidebar** starts off. Turn it on to see terminals and other open tabs. Closing Explorer removes its blank New tab from the sidebar and workspace count. Reopening Explorer restores the row if the tab is still there. Repos and Repo diff stay in their own panels, outside the chat list. A **Files** row below the chats shows how many files are open in that workspace. Expand it to select or reorder them. It starts collapsed, remembers your choice per workspace on this device and disappears when the last file closes. Use Explorer to browse the full directory or review changes.
 
 Under **Icons and colors**, choose a provider used by a visible chat. In a row menu choose **Icon and color** for an individual override. Choose a symbol, color or both. Project colors accent the existing project icon. On web and desktop, **Upload image** accepts PNG, JPEG, WebP and SVG up to 5 MB. Only a 48 px PNG is saved locally. **Use default** clears a customization.
 
